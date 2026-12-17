@@ -8,25 +8,44 @@
 
   <style>
     :root {
-      --green: #679576;
+      --ice: #bfe3f5;
+      --ice-edge: #7fbfe0;
       --red: #d78685;
       --gold: #e0be52;
       --bluegrey: #bcc6cc;
-      --ink: #2f3e35;
+      --ink: #1c3550;
+      --night: #12263f;
     }
 
     body {
       min-height: 100vh;
       user-select: none;
-      background-color: #f6f4ef;
+      background-color: var(--night);
       background-image:
-        radial-gradient(circle at 20px 30px, rgba(103, 149, 118, 0.12) 2px, transparent 3px),
-        radial-gradient(circle at 70px 80px, rgba(215, 134, 133, 0.12) 2px, transparent 3px);
+        radial-gradient(circle at 20px 30px, rgba(255, 255, 255, 0.10) 1.5px, transparent 2.5px),
+        radial-gradient(circle at 70px 80px, rgba(255, 255, 255, 0.07) 2px, transparent 3px);
       background-size: 100px 100px;
     }
 
     .game {
       max-width: 560px;
+    }
+
+    /* Light text on the dark page (overlays and modals keep their own colours) */
+    body > .game {
+      color: #fff;
+    }
+
+    body > .game .text-muted {
+      color: rgba(255, 255, 255, 0.65) !important;
+    }
+
+    body > .game hr {
+      border-color: rgba(255, 255, 255, 0.6);
+    }
+
+    .icon-button {
+      color: #fff;
     }
 
     #subheader {
@@ -51,26 +70,27 @@
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      border: 2px solid var(--bluegrey);
-      background-color: #fff;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background-color: rgba(255, 255, 255, 0.06);
       font-weight: 600;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #999;
+      color: rgba(255, 255, 255, 0.4);
       transition: all 0.15s linear;
     }
 
     .round-pill.unlocked {
+      background-color: #fff;
       color: var(--ink);
-      border-color: var(--ink);
+      border-color: #fff;
       cursor: pointer;
     }
 
     .round-pill.won {
-      background-color: var(--green);
-      border-color: var(--green);
-      color: #fff;
+      background-color: var(--ice);
+      border-color: var(--ice);
+      color: var(--ink);
     }
 
     .round-pill.lost {
@@ -80,7 +100,7 @@
     }
 
     .round-pill.current {
-      box-shadow: 0 0 0 3px var(--gold);
+      box-shadow: 0 0 0 3px var(--night), 0 0 0 6px var(--ice), 0 0 12px 4px rgba(191, 227, 245, 0.5);
     }
 
     /* Shape */
@@ -106,8 +126,9 @@
     }
 
     #shape-svg.won path {
-      fill: var(--green);
-      stroke: var(--green);
+      fill: var(--ice);
+      stroke: var(--ice-edge);
+      stroke-width: 1;
     }
 
     #shape-svg.lost path {
@@ -178,6 +199,7 @@
 
     .guess-row > div {
       background-color: #fff;
+      color: var(--ink);
       border-radius: 6px;
       display: flex;
       align-items: center;
@@ -190,9 +212,9 @@
     }
 
     .guess-row.empty > div {
-      background-color: rgba(255, 255, 255, 0.5);
+      background-color: rgba(255, 255, 255, 0.06);
       box-shadow: none;
-      border: 1px dashed var(--bluegrey);
+      border: 1px dashed rgba(255, 255, 255, 0.3);
     }
 
     .guess-row .name {
@@ -212,8 +234,8 @@
     }
 
     .guess-row.correct > div {
-      background-color: var(--green);
-      color: #fff;
+      background-color: var(--ice);
+      color: var(--ink);
     }
 
     .guess-row.new > div {
@@ -257,8 +279,9 @@
     }
 
     #suggestions .list-group-item.active {
-      background-color: var(--green);
-      border-color: var(--green);
+      background-color: var(--ice);
+      border-color: var(--ice);
+      color: var(--ink);
     }
 
     /* Buttons, in the style of previous years */
@@ -272,6 +295,7 @@
 
     .button {
       background-color: #fff;
+      color: var(--ink);
       border: black solid 1px;
       border-radius: 1.5em;
       height: 2.6em;
@@ -291,13 +315,13 @@
     }
 
     .button.primary {
-      background-color: var(--ink);
-      border-color: var(--ink);
-      color: #fff;
+      background-color: var(--ice);
+      border-color: var(--ice);
+      color: var(--ink);
     }
 
     .button.primary:active {
-      background-color: #4b5f53;
+      background-color: var(--ice-edge);
     }
 
     .button.disabled {
@@ -331,8 +355,10 @@
       top: 12px;
       left: 50%;
       transform: translate(-50%, 0);
-      background-color: #000;
-      color: #fff;
+      background-color: #fff;
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
       border-radius: 5px;
       padding: 10px 14px;
       font-size: 14px;
@@ -846,7 +872,7 @@
     const n = roundState.guesses.length;
 
     d3.select('#result-title')
-      .style('color', roundState.status === 'won' ? 'var(--green)' : 'var(--red)')
+      .style('color', roundState.status === 'won' ? 'var(--ice)' : 'var(--red)')
       .text(roundState.status === 'won' ? `${ round.country }!` : `It was ${ round.country }`);
 
     d3.select('#result-subtitle')
