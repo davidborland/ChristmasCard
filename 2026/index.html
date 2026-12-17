@@ -670,14 +670,15 @@
     current: 0,
     units: 'mi',
     seenCard: false,
-    rounds: rounds.map(() => ({ guesses: [], status: 'playing' }))
+    rounds: rounds.map(round => ({ country: round.country, guesses: [], status: 'playing' }))
   });
 
   const loadState = () => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
+      // Start fresh if the countries (or their order) changed since this was saved
       const sameRounds = saved && saved.rounds.length === rounds.length &&
-        saved.rounds.every(r => r.guesses.every(g => placeByName.has(g)));
+        saved.rounds.every((r, i) => r.country === rounds[i].country && r.guesses.every(g => placeByName.has(g)));
 
       if (sameRounds) return saved;
     }

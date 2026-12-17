@@ -13,6 +13,28 @@
       ]
     },
     {
+      "country": "Switzerland",
+      "info": "Placeholder text about our time in Switzerland.",
+      "images": [
+        "switzerland_01.jpg",
+        "switzerland_02.jpg",
+        "switzerland_03.jpg",
+        "switzerland_04.jpg",
+        "switzerland_05.jpg"
+      ]
+    },
+    {
+      "country": "France",
+      "info": "Placeholder text about our time in France.",
+      "images": [
+        "france_01.jpg",
+        "france_02.jpg",
+        "france_03.jpg",
+        "france_04.jpg",
+        "france_05.jpg"
+      ]
+    },
+    {
       "country": "Scotland",
       "info": "Placeholder text about our time in Scotland.",
       "images": [
@@ -54,28 +76,6 @@
         "greece_03.jpg",
         "greece_04.jpg",
         "greece_05.jpg"
-      ]
-    },
-    {
-      "country": "Switzerland",
-      "info": "Placeholder text about our time in Switzerland.",
-      "images": [
-        "switzerland_01.jpg",
-        "switzerland_02.jpg",
-        "switzerland_03.jpg",
-        "switzerland_04.jpg",
-        "switzerland_05.jpg"
-      ]
-    },
-    {
-      "country": "France",
-      "info": "Placeholder text about our time in France.",
-      "images": [
-        "france_01.jpg",
-        "france_02.jpg",
-        "france_03.jpg",
-        "france_04.jpg",
-        "france_05.jpg"
       ]
     }
   ]
