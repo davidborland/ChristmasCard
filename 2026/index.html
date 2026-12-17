@@ -135,6 +135,25 @@
       transition: fill 0.6s ease;
     }
 
+    /* Dots are the inverse of the outline: ice on navy while playing, navy once solved */
+    #shape-svg .city {
+      fill: var(--ice);
+      stroke: var(--ink);
+      stroke-width: 1.5;
+      transition: fill 0.6s ease, stroke 0.6s ease;
+    }
+
+    /* Ring matches the outline colour so dots near the border stay visible */
+    #shape-svg.won .city {
+      fill: var(--ink);
+      stroke: var(--ice);
+    }
+
+    #shape-svg.lost .city {
+      fill: var(--ink);
+      stroke: var(--red);
+    }
+
     #shape-svg.won path {
       fill: var(--ice);
       stroke: var(--ice-edge);
@@ -754,6 +773,20 @@
         exit => exit.remove()
       )
       .attr('d', path);
+
+    // Places we visited, as unlabelled dots
+    svg.selectAll('.city')
+      .data(round.cities || [], d => `${ round.country }-${ d.name }`)
+      .join(
+        enter => enter.append('circle')
+          .attr('class', 'city')
+          .attr('r', 0)
+          .call(enter => enter.transition().delay(300).duration(300).attr('r', 4.5)),
+        update => update,
+        exit => exit.remove()
+      )
+      .attr('cx', d => projection([d.lon, d.lat])[0])
+      .attr('cy', d => projection([d.lon, d.lat])[1]);
   };
 
   const drawGlobe = (svgSelector, size, round) => {
