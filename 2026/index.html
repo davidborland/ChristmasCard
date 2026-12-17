@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta http-equiv='Content-Type' content='text/html; charset=utf-8'/>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>Wintry Wanderings</title>
+  <link href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css' rel='stylesheet' integrity='sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN' crossorigin='anonymous'>
+
+  <style>
+    :root {
+      --green: #679576;
+      --red: #d78685;
+      --gold: #e0be52;
+      --bluegrey: #bcc6cc;
+      --ink: #2f3e35;
+    }
+
+    body {
+      min-height: 100vh;
+      user-select: none;
+      background-color: #f6f4ef;
+      background-image:
+        radial-gradient(circle at 20px 30px, rgba(103, 149, 118, 0.12) 2px, transparent 3px),
+        radial-gradient(circle at 70px 80px, rgba(215, 134, 133, 0.12) 2px, transparent 3px);
+      background-size: 100px 100px;
+    }
+
+    .game {
+      max-width: 560px;
+    }
+
+    #subheader {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .icon-button {
+      background-color: transparent;
+      border: none;
+    }
+
+    /* Round selector */
+    #rounds {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .round-pill {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--bluegrey);
+      background-color: #fff;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #999;
+      transition: all 0.15s linear;
+    }
+
+    .round-pill.unlocked {
+      color: var(--ink);
+      border-color: var(--ink);
+      cursor: pointer;
+    }
+
+    .round-pill.won {
+      background-color: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    .round-pill.lost {
+      background-color: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+
+    .round-pill.current {
+      box-shadow: 0 0 0 3px var(--gold);
+    }
+
+    /* Shape */
+    #shape-card {
+      position: relative;
+      background-color: #fff;
+      border-radius: 12px;
+      box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    #shape-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    #shape-svg path {
+      fill: var(--ink);
+      stroke: var(--ink);
+      stroke-width: 0.5;
+      stroke-linejoin: round;
+      transition: fill 0.6s ease;
+    }
+
+    #shape-svg.won path {
+      fill: var(--green);
+      stroke: var(--green);
+    }
+
+    #shape-svg.lost path {
+      fill: var(--red);
+      stroke: var(--red);
+    }
+
+    #shape-label {
+      position: absolute;
+      top: 8px;
+      left: 12px;
+      font-size: small;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: #999;
+    }
+
+    #inset-globe {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 72px;
+      height: 72px;
+      display: none;
+      border-radius: 50%;
+      box-shadow: 0 0 0 3px #fff, 1px 1px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    #inset-globe.show {
+      display: block;
+    }
+
+    /* Globe */
+    .globe .sphere {
+      fill: #dbe7ef;
+      stroke: #9fb3c0;
+      stroke-width: 1;
+    }
+
+    .globe .graticule {
+      fill: none;
+      stroke: #fff;
+      stroke-width: 0.5;
+    }
+
+    .globe .land {
+      fill: #c9cfc5;
+    }
+
+    .globe .target {
+      fill: var(--red);
+      stroke: var(--red);
+      stroke-width: 1;
+    }
+
+    /* Guesses */
+    #guesses {
+      display: grid;
+      gap: 6px;
+    }
+
+    .guess-row {
+      display: grid;
+      grid-template-columns: 1fr 5.5em 2.5em 3.5em;
+      gap: 6px;
+      min-height: 38px;
+    }
+
+    .guess-row > div {
+      background-color: #fff;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      box-shadow: 1px 1px 2px rgba(0, 0, 0, 0.15);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .guess-row.empty > div {
+      background-color: rgba(255, 255, 255, 0.5);
+      box-shadow: none;
+      border: 1px dashed var(--bluegrey);
+    }
+
+    .guess-row .name {
+      justify-content: flex-start !important;
+      padding: 0 10px;
+      text-transform: uppercase;
+      font-size: 0.9em;
+    }
+
+    .guess-row .distance {
+      cursor: pointer;
+      font-size: 0.9em;
+    }
+
+    .guess-row .proximity {
+      font-size: 0.9em;
+    }
+
+    .guess-row.correct > div {
+      background-color: var(--green);
+      color: #fff;
+    }
+
+    .guess-row.new > div {
+      animation: flip-in 0.4s ease both;
+    }
+
+    .guess-row.new > div:nth-child(2) { animation-delay: 0.1s; }
+    .guess-row.new > div:nth-child(3) { animation-delay: 0.2s; }
+    .guess-row.new > div:nth-child(4) { animation-delay: 0.3s; }
+
+    @keyframes flip-in {
+      from { transform: rotateX(90deg); opacity: 0; }
+      to { transform: rotateX(0); opacity: 1; }
+    }
+
+    .arrow {
+      width: 22px;
+      height: 22px;
+      transition: transform 0.6s ease;
+    }
+
+    /* Input */
+    #guess-form {
+      position: relative;
+    }
+
+    #suggestions {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 100%;
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 10;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.15);
+      border-radius: 6px;
+    }
+
+    #suggestions .list-group-item {
+      cursor: pointer;
+    }
+
+    #suggestions .list-group-item.active {
+      background-color: var(--green);
+      border-color: var(--green);
+    }
+
+    /* Buttons, in the style of previous years */
+    .button-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .button {
+      background-color: #fff;
+      border: black solid 1px;
+      border-radius: 1.5em;
+      height: 2.6em;
+      font-weight: 600;
+      width: fit-content;
+      display: flex;
+      text-align: center;
+      justify-content: center;
+      align-items: center;
+      padding: 0 18px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .button:active {
+      background-color: #e2e2e2;
+    }
+
+    .button.primary {
+      background-color: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+
+    .button.primary:active {
+      background-color: #4b5f53;
+    }
+
+    .button.disabled {
+      border-color: #999;
+      color: #999;
+      pointer-events: none;
+    }
+
+    #result {
+      display: none;
+      text-align: center;
+    }
+
+    #result.show {
+      display: block;
+    }
+
+    #result-title {
+      font-weight: 700;
+      font-size: 1.4em;
+    }
+
+    #give-up-button {
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    /* Toast message */
+    #message {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translate(-50%, 0);
+      background-color: #000;
+      color: #fff;
+      border-radius: 5px;
+      padding: 10px 14px;
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s linear;
+      z-index: 2000;
+    }
+
+    #message.show {
+      opacity: 1;
+    }
+
+    /* Photo overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.88);
+      display: none;
+      z-index: 1000;
+    }
+
+    .overlay.show {
+      display: block;
+    }
+
+    #gallery {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 10px;
+      padding-bottom: 16px;
+    }
+
+    #gallery-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background-color: #fff;
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+
+    #gallery-globe {
+      flex: 0 0 64px;
+      width: 64px;
+      height: 64px;
+    }
+
+    #gallery-title {
+      font-weight: 700;
+      font-size: 1.5em;
+      line-height: 1.1;
+    }
+
+    #gallery-media {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #gallery-media img,
+    #gallery-media video {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+      display: none;
+    }
+
+    #gallery-media img.show,
+    #gallery-media video.show {
+      display: block;
+    }
+
+    #gallery-count {
+      color: #fff;
+      font-weight: 600;
+      min-width: 3.5em;
+      text-align: center;
+    }
+
+    #card-overlay.show {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 16px;
+    }
+
+    #card-overlay img {
+      max-width: 100%;
+      max-height: calc(100% - 140px);
+      object-fit: contain;
+      border-radius: 10px;
+    }
+
+    #card-summary {
+      color: #fff;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .modal-body ul {
+      margin-bottom: 0.5em;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class='container game p-2'>
+  <h3 class='display-6 my-0'>Wintry Wanderings 2026</h3>
+  <div id='subheader'>
+    <small class='text-muted'>From the Peck-Borland family</small>
+    <div class='btn-toolbar'>
+      <button id='info-button' type='button' class='icon-button' aria-label='How to play'>
+        <svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='currentColor' class='bi bi-info-circle' viewBox='0 0 16 16'>
+          <path d='M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16'/>
+          <path d='m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0'/>
+        </svg>
+      </button>
+      <div id='menu' class='dropdown'>
+        <button type='button' class='icon-button' data-bs-toggle='dropdown' aria-label='Menu'>
+          <svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='currentColor' class='bi bi-list' viewBox='0 0 16 16'>
+            <path fill-rule='evenodd' d='M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5'/>
+          </svg>
+        </button>
+        <div class='dropdown-menu dropdown-menu-end'>
+          <a id='start-over' class='dropdown-item' href='#'>Start over</a>
+          <div class='dropdown-divider'></div>
+          <h6 class='dropdown-header'>Cards from previous years</h6>
+          <a class='dropdown-item' href='https://davidborland.github.io/ChristmasCard/2020/'>2020</a>
+          <a class='dropdown-item' href='https://davidborland.github.io/ChristmasCard/2021/'>2021</a>
+          <a class='dropdown-item' href='https://davidborland.github.io/ChristmasCard/2022/'>2022</a>
+          <a class='dropdown-item' href='https://davidborland.github.io/ChristmasCard/2023/'>2023</a>
+          <a class='dropdown-item' href='https://davidborland.github.io/ChristmasCard/2024/'>2024</a>
+          <a class='dropdown-item' href='https://davidborland.github.io/ChristmasCard/2025/'>2025</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <hr class='my-1'/>
+
+  <div id='rounds' class='my-2'></div>
+
+  <div id='shape-card' class='mb-2'>
+    <div id='shape-label'></div>
+    <svg id='shape-svg' viewBox='0 0 400 260'></svg>
+    <svg id='inset-globe' class='globe' viewBox='0 0 72 72'></svg>
+  </div>
+
+  <div id='guesses' class='mb-2'></div>
+
+  <div id='play'>
+    <form id='guess-form' autocomplete='off' class='d-flex gap-2'>
+      <div class='list-group' id='suggestions'></div>
+      <input id='guess-input' class='form-control' type='text' placeholder='Country...' aria-label='Country guess' spellcheck='false' autocapitalize='off'>
+      <button id='guess-button' type='submit' class='button primary'>Guess</button>
+    </form>
+    <div class='text-center mt-2'>
+      <small class='text-muted'>
+        Stumped? Click <span id='give-up-button'>here</span> to reveal this country...
+      </small>
+    </div>
+  </div>
+
+  <div id='result'>
+    <div id='result-title'></div>
+    <div id='result-subtitle' class='text-muted mb-2'></div>
+    <div class='button-toolbar'>
+      <div id='photos-button' class='button'>See photos</div>
+      <div id='next-round-button' class='button primary'>Next country</div>
+    </div>
+  </div>
+</div>
+
+<div id='message'></div>
+
+<div id='overlay' class='overlay'>
+  <div id='gallery' class='container game px-2'>
+    <div id='gallery-header'>
+      <svg id='gallery-globe' class='globe' viewBox='0 0 64 64'></svg>
+      <div>
+        <div id='gallery-title'></div>
+        <small id='gallery-info' class='text-muted'></small>
+      </div>
+    </div>
+    <div id='gallery-media'>
+      <img alt='' />
+      <video controls playsinline preload='auto'></video>
+    </div>
+    <div class='button-toolbar'>
+      <div id='prev-button' class='button'>Prev</div>
+      <div id='gallery-count'></div>
+      <div id='next-button' class='button'>Next</div>
+      <div id='close-button' class='button'>Close</div>
+    </div>
+  </div>
+</div>
+
+<div id='card-overlay' class='overlay'>
+  <img alt='Happy Holidays from the Peck-Borland family' />
+  <div id='card-summary'></div>
+  <div id='close-card-button' class='button'>Close</div>
+</div>
+
+<div id='instructions' class='modal' tabindex='-1'>
+  <div class='modal-dialog modal-dialog-centered'>
+    <div class='modal-content'>
+      <div class='modal-header'>
+        <h5 class='modal-title'>How to play Wintry Wanderings</h5>
+      </div>
+      <div class='modal-body'>
+        <p>
+          <strong>Guess the countries we visited this year from their outlines!</strong>
+        </p>
+        <ul>
+          <li>Type a country and tap 'Guess'. You get <strong><span class='max-guesses'></span> guesses</strong> per country.</li>
+          <li>After each guess you'll see how far away it is, which direction to head, and how close you are.</li>
+          <li>Tap a distance to switch between miles and kilometers.</li>
+          <li>Find the country to see photos from our trip! Tap a numbered circle at the top to revisit a country.</li>
+        </ul>
+        <p class='mb-1'>
+          There are <strong><span class='num-rounds'></span> countries</strong> in all. Find them all for one last surprise.
+        </p>
+        <hr />
+        <p class='mb-0'>
+          <small>Inspired by <a href='https://worldle.teuteuf.fr'>Worldle</a>. Map data from <a href='https://www.naturalearthdata.com'>Natural Earth</a>.</small>
+        </p>
+      </div>
+      <div class='modal-footer'>
+        <div class='button primary' data-bs-dismiss='modal'>Let's go!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src='https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js' integrity='sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL' crossorigin='anonymous'></script>
+
+<script type='module'>
+  import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7/+esm';
+  import * as topojson from 'https://cdn.jsdelivr.net/npm/topojson-client@3/+esm';
+
+  const maxGuesses = 6;
+  const storageKey = 'wintry-wanderings-2026';
+  const earthRadiusKm = 6371;
+  const maxDistanceKm = Math.PI * earthRadiusKm;   // Half the circumference: the farthest two places can be
+  const kmToMiles = 0.621371;
+
+  // ---------------------------------------------------------------------------
+  // Data
+  // ---------------------------------------------------------------------------
+
+  const [geo, config] = await Promise.all([
+    d3.json('countries.json'),
+    d3.json('rounds.json')
+  ]);
+
+  const rounds = config.rounds;
+
+  const normalize = s => s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+
+  const places = geo.countries.map(d => ({
+    ...d,
+    keys: [d.name, ...(d.aliases || [])].map(normalize)
+  }));
+
+  const placeByName = new Map(places.map(d => [d.name, d]));
+
+  rounds.forEach(round => {
+    round.place = placeByName.get(round.country);
+    round.shape = geo.shapes[round.country];
+
+    if (!round.place || !round.shape) console.error(`No geography for ${ round.country }`);
+  });
+
+  // World land for the little globes. Not essential, so don't fail if it can't load.
+  let land = null;
+  d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json')
+    .then(world => {
+      land = topojson.feature(world, world.objects.land);
+      render();
+    })
+    .catch(() => {});
+
+  // ---------------------------------------------------------------------------
+  // State, saved so a refresh doesn't lose progress
+  // ---------------------------------------------------------------------------
+
+  const freshState = () => ({
+    current: 0,
+    units: 'mi',
+    seenCard: false,
+    rounds: rounds.map(() => ({ guesses: [], status: 'playing' }))
+  });
+
+  const loadState = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      const sameRounds = saved && saved.rounds.length === rounds.length &&
+        saved.rounds.every(r => r.guesses.every(g => placeByName.has(g)));
+
+      if (sameRounds) return saved;
+    }
+    catch (e) {}
+
+    return freshState();
+  };
+
+  const saveState = () => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    }
+    catch (e) {}
+  };
+
+  let state = loadState();
+  let lastGuessAnimated = null;
+
+  const isDone = r => r.status !== 'playing';
+  const allDone = () => state.rounds.every(isDone);
+  const firstUnfinished = () => state.rounds.findIndex(r => !isDone(r));
+  const isUnlocked = i => i <= (allDone() ? rounds.length - 1 : firstUnfinished());
+
+  // ---------------------------------------------------------------------------
+  // Geography helpers
+  // ---------------------------------------------------------------------------
+
+  const toRad = d => d * Math.PI / 180;
+  const toDeg = r => r * 180 / Math.PI;
+
+  const distanceKm = (a, b) => d3.geoDistance([a.lon, a.lat], [b.lon, b.lat]) * earthRadiusKm;
+
+  // Initial compass bearing from a to b, in degrees clockwise from north
+  const bearing = (a, b) => {
+    const φ1 = toRad(a.lat), φ2 = toRad(b.lat);
+    const Δλ = toRad(b.lon - a.lon);
+    const y = Math.sin(Δλ) * Math.cos(φ2);
+    const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+
+    return (toDeg(Math.atan2(y, x)) + 360) % 360;
+  };
+
+  const proximity = km => Math.round(Math.max(0, 1 - km / maxDistanceKm) * 100);
+
+  const formatDistance = km => {
+    const value = state.units === 'mi' ? km * kmToMiles : km;
+    return `${ d3.format(',')(Math.round(value)) } ${ state.units }`;
+  };
+
+  // ---------------------------------------------------------------------------
+  // Drawing
+  // ---------------------------------------------------------------------------
+
+  const drawShape = (round, status) => {
+    const width = 400, height = 260, pad = 24;
+    const feature = { type: 'Feature', geometry: round.shape };
+
+    const projection = d3.geoMercator()
+      .fitExtent([[pad, pad + 10], [width - pad, height - pad]], feature);
+
+    const path = d3.geoPath(projection);
+
+    const svg = d3.select('#shape-svg')
+      .attr('class', status === 'playing' ? null : status);
+
+    svg.selectAll('path')
+      .data([feature], () => round.country)
+      .join(
+        enter => enter.append('path')
+          .style('opacity', 0)
+          .call(enter => enter.transition().duration(400).style('opacity', 1)),
+        update => update,
+        exit => exit.remove()
+      )
+      .attr('d', path);
+  };
+
+  const drawGlobe = (svgSelector, size, round) => {
+    const svg = d3.select(svgSelector);
+
+    if (!land) {
+      svg.selectAll('*').remove();
+      return;
+    }
+
+    const projection = d3.geoOrthographic()
+      .rotate([-round.place.lon, -round.place.lat])
+      .fitExtent([[1, 1], [size - 1, size - 1]], { type: 'Sphere' })
+      .clipAngle(90);
+
+    const path = d3.geoPath(projection);
+
+    const layers = [
+      { cls: 'sphere', d: path({ type: 'Sphere' }) },
+      { cls: 'graticule', d: path(d3.geoGraticule10()) },
+      { cls: 'land', d: path(land) },
+      { cls: 'target', d: path(round.shape) }
+    ];
+
+    svg.selectAll('path')
+      .data(layers, d => d.cls)
+      .join('path')
+      .attr('class', d => d.cls)
+      .attr('d', d => d.d);
+
+    // Small countries vanish at this scale, so ring them
+    svg.selectAll('circle')
+      .data([round.place])
+      .join('circle')
+      .attr('cx', d => projection([d.lon, d.lat])[0])
+      .attr('cy', d => projection([d.lon, d.lat])[1])
+      .attr('r', size / 10)
+      .style('fill', 'none')
+      .style('stroke', 'var(--red)')
+      .style('stroke-width', 1.5);
+  };
+
+  const starSvg = `<svg class='arrow' viewBox='0 0 24 24'><path d='M12 1.5 L14.9 8.6 L22.5 9.2 L16.7 14.1 L18.5 21.6 L12 17.6 L5.5 21.6 L7.3 14.1 L1.5 9.2 L9.1 8.6 Z' fill='var(--gold)'/></svg>`;
+  const arrowSvg = `<svg class='arrow' viewBox='0 0 24 24'><path d='M12 2 L19 11 L14 11 L14 22 L10 22 L10 11 L5 11 Z' fill='currentColor'/></svg>`;
+
+  const drawRounds = () => {
+    d3.select('#rounds').selectAll('.round-pill')
+      .data(state.rounds)
+      .join('div')
+      .attr('class', 'round-pill')
+      .classed('unlocked', (d, i) => isUnlocked(i))
+      .classed('won', d => d.status === 'won')
+      .classed('lost', d => d.status === 'lost')
+      .classed('current', (d, i) => i === state.current)
+      .attr('title', (d, i) => isDone(d) ? rounds[i].country : null)
+      .text((d, i) => i + 1)
+      .on('click', (evt, d) => {
+        const i = state.rounds.indexOf(d);
+        if (!isUnlocked(i)) return;
+
+        state.current = i;
+        saveState();
+        render();
+      });
+  };
+
+  const drawGuesses = (round, roundState) => {
+    const rows = d3.range(maxGuesses).map(i => {
+      const name = roundState.guesses[i];
+      if (!name) return { empty: true, i };
+
+      const place = placeByName.get(name);
+      const km = distanceKm(place, round.place);
+      const correct = name === round.country;
+
+      return { i, name, km, correct, bearing: bearing(place, round.place) };
+    });
+
+    const row = d3.select('#guesses').selectAll('.guess-row')
+      .data(rows)
+      .join(enter => {
+        const div = enter.append('div');
+        div.append('div').attr('class', 'name');
+        div.append('div').attr('class', 'distance');
+        div.append('div').attr('class', 'direction');
+        div.append('div').attr('class', 'proximity');
+        return div;
+      })
+      .attr('class', 'guess-row')
+      .classed('empty', d => d.empty)
+      .classed('correct', d => d.correct)
+      .classed('new', d => !d.empty && lastGuessAnimated === `${ state.current }-${ d.i }`);
+
+    row.select('.name')
+      .text(d => d.empty ? '' : d.name)
+      .attr('title', d => d.name || null);
+
+    row.select('.distance')
+      .text(d => d.empty ? '' : formatDistance(d.km))
+      .on('click', (evt, d) => {
+        if (d.empty) return;
+
+        state.units = state.units === 'mi' ? 'km' : 'mi';
+        saveState();
+        render();
+      });
+
+    row.select('.direction')
+      .html(d => d.empty ? '' : d.correct ? starSvg : arrowSvg)
+      .select('.arrow')
+      .style('transform', d => `rotate(${ d.bearing }deg)`);
+
+    row.select('.proximity')
+      .text(d => d.empty ? '' : `${ d.correct ? 100 : proximity(d.km) }%`);
+
+    lastGuessAnimated = null;
+  };
+
+  const drawResult = (round, roundState) => {
+    const done = isDone(roundState);
+
+    d3.select('#play').style('display', done ? 'none' : null);
+    d3.select('#result').classed('show', done);
+
+    if (!done) return;
+
+    const n = roundState.guesses.length;
+
+    d3.select('#result-title')
+      .style('color', roundState.status === 'won' ? 'var(--green)' : 'var(--red)')
+      .text(roundState.status === 'won' ? `${ round.country }!` : `It was ${ round.country }`);
+
+    d3.select('#result-subtitle')
+      .text(roundState.status === 'won'
+        ? `Found in ${ n } ${ n === 1 ? 'guess' : 'guesses' }`
+        : 'Better luck with the next one!');
+
+    d3.select('#next-round-button')
+      .text(allDone() ? 'See our card' : 'Next country');
+  };
+
+  const render = () => {
+    const round = rounds[state.current];
+    const roundState = state.rounds[state.current];
+
+    d3.select('#shape-label')
+      .text(`Country ${ state.current + 1 } of ${ rounds.length }`);
+
+    drawRounds();
+    drawShape(round, roundState.status);
+    drawGuesses(round, roundState);
+    drawResult(round, roundState);
+
+    d3.select('#inset-globe').classed('show', isDone(roundState) && !!land);
+    if (isDone(roundState)) drawGlobe('#inset-globe', 72, round);
+  };
+
+  // ---------------------------------------------------------------------------
+  // Messages
+  // ---------------------------------------------------------------------------
+
+  let messageTimer = null;
+
+  const showMessage = text => {
+    d3.select('#message')
+      .text(text)
+      .classed('show', true);
+
+    clearTimeout(messageTimer);
+    messageTimer = setTimeout(() => d3.select('#message').classed('show', false), 1800);
+  };
+
+  // ---------------------------------------------------------------------------
+  // Guessing
+  // ---------------------------------------------------------------------------
+
+  const input = d3.select('#guess-input');
+  let suggestions = [];
+  let activeSuggestion = -1;
+
+  const findSuggestions = text => {
+    const q = normalize(text);
+    if (!q) return [];
+
+    const scored = [];
+    for (const place of places) {
+      let best = Infinity;
+      for (const key of place.keys) {
+        if (key === q) best = Math.min(best, 0);
+        else if (key.startsWith(q)) best = Math.min(best, 1);
+        else if (key.includes(q)) best = Math.min(best, 2);
+      }
+      if (best < Infinity) scored.push({ place, best });
+    }
+
+    return scored
+      .sort((a, b) => d3.ascending(a.best, b.best) || d3.ascending(a.place.name, b.place.name))
+      .slice(0, 8)
+      .map(d => d.place);
+  };
+
+  const drawSuggestions = () => {
+    d3.select('#suggestions').selectAll('.list-group-item')
+      .data(suggestions, d => d.name)
+      .join('div')
+      .attr('class', 'list-group-item list-group-item-action')
+      .classed('active', (d, i) => i === activeSuggestion)
+      .text(d => d.name)
+      .on('mousedown', (evt, d) => {
+        // mousedown rather than click so the input doesn't lose focus first
+        evt.preventDefault();
+        input.property('value', d.name);
+        submitGuess();
+      });
+  };
+
+  const clearSuggestions = () => {
+    suggestions = [];
+    activeSuggestion = -1;
+    drawSuggestions();
+  };
+
+  const resolveGuess = text => {
+    const q = normalize(text);
+    if (!q) return null;
+
+    const exact = places.find(place => place.keys.includes(q));
+    if (exact) return exact;
+
+    // Accept an unambiguous partial match
+    const matches = findSuggestions(text);
+    return matches.length === 1 ? matches[0] : null;
+  };
+
+  const submitGuess = () => {
+    const roundState = state.rounds[state.current];
+    const round = rounds[state.current];
+    if (isDone(roundState)) return;
+
+    const text = input.property('value');
+
+    // Prefer the highlighted suggestion
+    const place = activeSuggestion >= 0 ? suggestions[activeSuggestion] : resolveGuess(text);
+
+    if (!place) {
+      showMessage(text.trim() ? 'Unknown country' : 'Type a country first');
+      return;
+    }
+
+    if (roundState.guesses.includes(place.name)) {
+      showMessage('Already guessed');
+      return;
+    }
+
+    roundState.guesses.push(place.name);
+    lastGuessAnimated = `${ state.current }-${ roundState.guesses.length - 1 }`;
+
+    if (place.name === round.country) {
+      roundState.status = 'won';
+    }
+    else if (roundState.guesses.length >= maxGuesses) {
+      roundState.status = 'lost';
+    }
+
+    input.property('value', '');
+    clearSuggestions();
+    saveState();
+    render();
+
+    if (isDone(roundState)) {
+      input.node().blur();
+      setTimeout(() => showGallery(state.current), roundState.status === 'won' ? 1200 : 1600);
+    }
+    else {
+      showMessage(`${ formatDistance(distanceKm(place, round.place)) } away`);
+    }
+  };
+
+  input
+    .on('input', function () {
+      suggestions = findSuggestions(this.value);
+      activeSuggestion = -1;
+      drawSuggestions();
+    })
+    .on('keydown', function (evt) {
+      if (!suggestions.length) return;
+
+      if (evt.key === 'ArrowDown' || evt.key === 'ArrowUp') {
+        evt.preventDefault();
+        const n = suggestions.length;
+        activeSuggestion = evt.key === 'ArrowDown'
+          ? (activeSuggestion + 1) % n
+          : (activeSuggestion - 1 + n) % n;
+        drawSuggestions();
+      }
+      else if (evt.key === 'Escape') {
+        clearSuggestions();
+      }
+    })
+    .on('blur', () => setTimeout(clearSuggestions, 100));
+
+  d3.select('#guess-form').on('submit', evt => {
+    evt.preventDefault();
+    submitGuess();
+  });
+
+  d3.select('#give-up-button').on('click', () => {
+    const roundState = state.rounds[state.current];
+    if (isDone(roundState)) return;
+
+    roundState.status = 'lost';
+    saveState();
+    render();
+    setTimeout(() => showGallery(state.current), 800);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Photo gallery
+  // ---------------------------------------------------------------------------
+
+  const placeholder = label => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' width='800' height='600'>` +
+    `<rect width='800' height='600' fill='#e9ecef'/>` +
+    `<text x='400' y='300' font-family='sans-serif' font-size='36' fill='#6c757d' text-anchor='middle' dominant-baseline='middle'>${ label }</text>` +
+    `</svg>`
+  );
+
+  // Show a labelled grey box for images that haven't been added yet
+  const setImage = (img, file) => {
+    img
+      .on('error', function () {
+        d3.select(this).on('error', null).attr('src', placeholder(file));
+      })
+      .attr('src', `images/${ file }`);
+  };
+
+  let galleryRound = null;
+  let galleryIndex = 0;
+
+  const showMedia = () => {
+    const round = rounds[galleryRound];
+    const file = round.images[galleryIndex];
+    const img = d3.select('#gallery-media img');
+    const video = d3.select('#gallery-media video');
+    const videoNode = video.node();
+
+    videoNode.pause();
+
+    if (/\.mp4$/i.test(file)) {
+      img.classed('show', false);
+      video
+        .classed('show', true)
+        .on('error', () => {
+          video.classed('show', false);
+          img.classed('show', true).attr('src', placeholder(file));
+        })
+        .attr('src', `images/${ file }`);
+      videoNode.play().catch(() => {});
+    }
+    else {
+      video.classed('show', false).attr('src', null);
+      img.classed('show', true);
+      setImage(img, file);
+    }
+
+    d3.select('#gallery-count').text(`${ galleryIndex + 1 } / ${ round.images.length }`);
+  };
+
+  const stepGallery = step => {
+    const n = rounds[galleryRound].images.length;
+    galleryIndex = (galleryIndex + step + n) % n;
+    showMedia();
+  };
+
+  const showGallery = i => {
+    const round = rounds[i];
+    galleryRound = i;
+    galleryIndex = 0;
+
+    d3.select('#gallery-title').text(round.country);
+    d3.select('#gallery-info').text(round.info);
+    drawGlobe('#gallery-globe', 64, round);
+    d3.select('#gallery-globe').style('display', land ? null : 'none');
+
+    showMedia();
+    d3.select('#overlay').classed('show', true);
+  };
+
+  const hideGallery = () => {
+    const videoNode = d3.select('#gallery-media video').node();
+    videoNode.pause();
+
+    d3.select('#overlay').classed('show', false);
+    galleryRound = null;
+
+    if (allDone() && !state.seenCard) showCard();
+  };
+
+  d3.select('#prev-button').on('click', () => stepGallery(-1));
+  d3.select('#next-button').on('click', () => stepGallery(1));
+  d3.select('#close-button').on('click', hideGallery);
+
+  // Swipe between photos on phones
+  let touchStartX = null;
+  d3.select('#gallery-media')
+    .on('touchstart', evt => touchStartX = evt.changedTouches[0].clientX, { passive: true })
+    .on('touchend', evt => {
+      if (touchStartX === null) return;
+      const dx = evt.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 50) stepGallery(dx < 0 ? 1 : -1);
+      touchStartX = null;
+    });
+
+  d3.select(window).on('keydown', evt => {
+    if (d3.select('#overlay').classed('show')) {
+      if (evt.key === 'ArrowRight') stepGallery(1);
+      else if (evt.key === 'ArrowLeft') stepGallery(-1);
+      else if (evt.key === 'Escape') hideGallery();
+    }
+    else if (d3.select('#card-overlay').classed('show') && evt.key === 'Escape') {
+      hideCard();
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // The card at the end
+  // ---------------------------------------------------------------------------
+
+  const showCard = () => {
+    const won = state.rounds.filter(r => r.status === 'won').length;
+    const guesses = d3.sum(state.rounds, r => r.status === 'won' ? r.guesses.length : 0);
+
+    d3.select('#card-summary')
+      .text(won === rounds.length
+        ? `You found all ${ rounds.length } countries in ${ guesses } guesses. Happy Holidays!`
+        : `You found ${ won } of ${ rounds.length } countries. Happy Holidays!`);
+
+    setImage(d3.select('#card-overlay img'), config.card);
+    d3.select('#card-overlay').classed('show', true);
+
+    state.seenCard = true;
+    saveState();
+  };
+
+  const hideCard = () => d3.select('#card-overlay').classed('show', false);
+
+  d3.select('#close-card-button').on('click', hideCard);
+
+  // ---------------------------------------------------------------------------
+  // Buttons
+  // ---------------------------------------------------------------------------
+
+  d3.select('#photos-button').on('click', () => showGallery(state.current));
+
+  d3.select('#next-round-button').on('click', () => {
+    if (allDone()) {
+      showCard();
+      return;
+    }
+
+    // Next unfinished round after this one, wrapping around
+    const n = rounds.length;
+    for (let k = 1; k <= n; k++) {
+      const i = (state.current + k) % n;
+      if (!isDone(state.rounds[i]) && isUnlocked(i)) {
+        state.current = i;
+        break;
+      }
+    }
+
+    saveState();
+    render();
+  });
+
+  d3.select('#start-over').on('click', evt => {
+    evt.preventDefault();
+    if (!confirm('Start over from the first country?')) return;
+
+    state = freshState();
+    saveState();
+    render();
+  });
+
+  // ---------------------------------------------------------------------------
+  // Start
+  // ---------------------------------------------------------------------------
+
+  d3.selectAll('.max-guesses').text(maxGuesses);
+  d3.selectAll('.num-rounds').text(rounds.length);
+
+  const instructions = new bootstrap.Modal(document.getElementById('instructions'));
+  d3.select('#info-button').on('click', () => instructions.show());
+
+  // Only show the instructions automatically to first-time visitors
+  const isNew = state.rounds.every(r => r.guesses.length === 0 && !isDone(r));
+  if (isNew) instructions.show();
+
+  render();
+
+</script>
+
+</body>
+</html>
