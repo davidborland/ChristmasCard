@@ -492,10 +492,9 @@
   <div id='guesses' class='mb-2'></div>
 
   <div id='play'>
-    <form id='guess-form' autocomplete='off' class='d-flex gap-2'>
+    <form id='guess-form' autocomplete='off'>
       <div class='list-group' id='suggestions'></div>
-      <input id='guess-input' class='form-control' type='text' placeholder='Country...' aria-label='Country guess' spellcheck='false' autocapitalize='off'>
-      <button id='guess-button' type='submit' class='button primary'>Guess</button>
+      <input id='guess-input' class='form-control' type='text' placeholder='Type a country...' aria-label='Country guess' spellcheck='false' autocapitalize='off' enterkeyhint='go'>
     </form>
     <div class='text-center mt-2'>
       <small class='text-muted'>
@@ -555,7 +554,7 @@
           <strong>Guess the countries we visited this year from their outlines!</strong>
         </p>
         <ul>
-          <li>Type a country and tap 'Guess'. You get <strong><span class='max-guesses'></span> guesses</strong> per country.</li>
+          <li>Start typing a country and pick it from the list. You get <strong><span class='max-guesses'></span> guesses</strong> per country.</li>
           <li>After each guess you'll see how far away it is, which direction to head, and how close you are.</li>
           <li>Tap a distance to switch between miles and kilometers.</li>
           <li>Find the country to see photos from our trip! Tap a numbered circle at the top to revisit a country.</li>
@@ -920,57 +919,41 @@
   };
 
   const drawSuggestions = () => {
+    const typed = normalize(input.property('value')) !== '';
+    const items = suggestions.length ? suggestions : typed ? [{ none: true }] : [];
+
     d3.select('#suggestions').selectAll('.list-group-item')
-      .data(suggestions, d => d.name)
+      .data(items)
       .join('div')
-      .attr('class', 'list-group-item list-group-item-action')
-      .classed('active', (d, i) => i === activeSuggestion)
-      .text(d => d.name)
+      .attr('class', d => d.none ? 'list-group-item text-muted fst-italic' : 'list-group-item list-group-item-action')
+      .classed('active', (d, i) => !d.none && i === activeSuggestion)
+      .text(d => d.none ? 'No matching countries' : d.name)
       .on('mousedown', (evt, d) => {
         // mousedown rather than click so the input doesn't lose focus first
         evt.preventDefault();
-        input.property('value', d.name);
-        submitGuess();
+        if (!d.none) submitGuess(d);
       });
+  };
+
+  const updateSuggestions = () => {
+    // Countries already guessed this round can't be picked again
+    const guessed = state.rounds[state.current].guesses;
+    suggestions = findSuggestions(input.property('value')).filter(d => !guessed.includes(d.name));
+    activeSuggestion = suggestions.length ? 0 : -1;
+    drawSuggestions();
   };
 
   const clearSuggestions = () => {
     suggestions = [];
     activeSuggestion = -1;
-    drawSuggestions();
+    d3.select('#suggestions').selectAll('.list-group-item').remove();
   };
 
-  const resolveGuess = text => {
-    const q = normalize(text);
-    if (!q) return null;
-
-    const exact = places.find(place => place.keys.includes(q));
-    if (exact) return exact;
-
-    // Accept an unambiguous partial match
-    const matches = findSuggestions(text);
-    return matches.length === 1 ? matches[0] : null;
-  };
-
-  const submitGuess = () => {
+  // Guesses can only come from the suggestion list
+  const submitGuess = place => {
     const roundState = state.rounds[state.current];
     const round = rounds[state.current];
-    if (isDone(roundState)) return;
-
-    const text = input.property('value');
-
-    // Prefer the highlighted suggestion
-    const place = activeSuggestion >= 0 ? suggestions[activeSuggestion] : resolveGuess(text);
-
-    if (!place) {
-      showMessage(text.trim() ? 'Unknown country' : 'Type a country first');
-      return;
-    }
-
-    if (roundState.guesses.includes(place.name)) {
-      showMessage('Already guessed');
-      return;
-    }
+    if (isDone(roundState) || !place) return;
 
     roundState.guesses.push(place.name);
     lastGuessAnimated = `${ state.current }-${ roundState.guesses.length - 1 }`;
@@ -997,11 +980,8 @@
   };
 
   input
-    .on('input', function () {
-      suggestions = findSuggestions(this.value);
-      activeSuggestion = -1;
-      drawSuggestions();
-    })
+    .on('input', updateSuggestions)
+    .on('focus', updateSuggestions)
     .on('keydown', function (evt) {
       if (!suggestions.length) return;
 
@@ -1019,9 +999,10 @@
     })
     .on('blur', () => setTimeout(clearSuggestions, 100));
 
+  // Enter picks the highlighted suggestion; with no match it does nothing
   d3.select('#guess-form').on('submit', evt => {
     evt.preventDefault();
-    submitGuess();
+    submitGuess(suggestions[activeSuggestion]);
   });
 
   d3.select('#give-up-button').on('click', () => {
