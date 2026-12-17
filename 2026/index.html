@@ -143,15 +143,10 @@
       transition: fill 0.6s ease, stroke 0.6s ease;
     }
 
-    /* Ring matches the outline colour so dots near the border stay visible */
-    #shape-svg.won .city {
-      fill: var(--ink);
-      stroke: var(--ice);
-    }
-
+    #shape-svg.won .city,
     #shape-svg.lost .city {
       fill: var(--ink);
-      stroke: var(--red);
+      stroke: none;
     }
 
     #shape-svg.won path {
@@ -354,8 +349,7 @@
     }
 
     .button.disabled {
-      border-color: #999;
-      color: #999;
+      opacity: 0.45;
       pointer-events: none;
     }
 
@@ -606,13 +600,13 @@
       </div>
       <div class='modal-body'>
         <p>
-          <strong>Guess the countries we visited this year from their outlines!</strong>
+          <strong>Guess the countries we lived in or visited this year from their outlines!</strong>
         </p>
         <ul>
           <li>Start typing a country and pick it from the list. You get <strong><span class='max-guesses'></span> guesses</strong> per country.</li>
-          <li>After each guess you'll see how far away it is, which direction to head, and how close you are.</li>
+          <li>After each guess you'll see the distance, the direction to head, and a closeness percentage.</li>
           <li>Tap a distance to switch between miles and kilometers.</li>
-          <li>Find the country to see photos from our trip! Tap a numbered circle at the top to revisit a country.</li>
+          <li>Find the country to see photos from there! Tap a numbered circle at the top to revisit a country.</li>
         </ul>
         <p class='mb-1'>
           There are <strong><span class='num-rounds'></span> countries</strong> in all. Find them all for one last surprise.
@@ -714,6 +708,20 @@
   };
 
   let state = loadState();
+
+  // Round whose photos are about to pop up; its 'See photos' button waits until then
+  let galleryPending = null;
+
+  const scheduleGallery = (i, delay) => {
+    galleryPending = i;
+    render();
+
+    setTimeout(() => {
+      galleryPending = null;
+      render();
+      showGallery(i);
+    }, delay);
+  };
   let lastGuessAnimated = null;
 
   const isDone = r => r.status !== 'playing';
@@ -774,15 +782,18 @@
       )
       .attr('d', path);
 
-    // Places we visited, as unlabelled dots
+    // Places we visited, as unlabelled dots. Solved dots have no ring, so shrink them
+    // to match the visible fill of the ringed ones (radius minus half the 1.5px stroke).
+    const dotRadius = status === 'playing' ? 4.5 : 3.75;
+
     svg.selectAll('.city')
       .data(round.cities || [], d => `${ round.country }-${ d.name }`)
       .join(
         enter => enter.append('circle')
           .attr('class', 'city')
           .attr('r', 0)
-          .call(enter => enter.transition().delay(300).duration(300).attr('r', 4.5)),
-        update => update,
+          .call(enter => enter.transition().delay(300).duration(300).attr('r', dotRadius)),
+        update => update.call(update => update.transition().duration(600).attr('r', dotRadius)),
         exit => exit.remove()
       )
       .attr('cx', d => projection([d.lon, d.lat])[0])
@@ -924,6 +935,10 @@
         ? `Found in ${ n } ${ n === 1 ? 'guess' : 'guesses' }`
         : 'Better luck with the next one!');
 
+    // Both wait until the photos have popped up
+    d3.selectAll('#photos-button, #next-round-button')
+      .classed('disabled', galleryPending === state.current);
+
     d3.select('#next-round-button')
       .text(allDone() ? 'See our card' : 'Next country');
   };
@@ -1042,7 +1057,7 @@
 
     if (isDone(roundState)) {
       input.node().blur();
-      setTimeout(() => showGallery(state.current), roundState.status === 'won' ? 1200 : 1600);
+      scheduleGallery(state.current, roundState.status === 'won' ? 2500 : 2800);
     }
     else {
       showMessage(`${ formatDistance(distanceKm(place, round.place)) } away`);
@@ -1082,7 +1097,7 @@
     roundState.status = 'lost';
     saveState();
     render();
-    setTimeout(() => showGallery(state.current), 800);
+    scheduleGallery(state.current, 2000);
   });
 
   // ---------------------------------------------------------------------------
