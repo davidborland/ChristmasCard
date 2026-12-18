@@ -35,7 +35,7 @@
       z-index: -1;
       background-image:
         linear-gradient(rgba(18, 38, 63, 1), rgba(18, 38, 63, 0.5)),
-        url('background.webp');
+        url('images/background.webp');
       background-size: cover;
       background-position: center;
     }
@@ -62,8 +62,8 @@
     }
 
     /* Title: emphasise the "Advent" in Adventures */
-    .title .advent { font-family: 'Dancing Script', cursive; font-weight: 400; font-size: 1.1em; }
-    .title .ures { opacity: 0.75; font-size: 0.75em;  position: relative; top: 0.05em; }
+    .title .advent { font-family: 'Dancing Script', cursive; font-weight: 400; font-size: 1.1em; position: relative; bottom: 0.025em; }
+    .title .ures { opacity: 0.75; font-size: 0.75em;}
 
     #subheader {
       display: flex;
@@ -505,7 +505,7 @@
 <body>
 
 <div class='container game p-2'>
-  <h3 class='display-6 my-0 title'><span class='advent'>Advent</span><span class='ures'>ures</span> 2026</h3>
+  <h3 class='display-6 my-0 title'><span class='advent'>Advent</span><span class='ures'>ures</span> <span class='advent'>2026</span></h3>
   <div id='subheader'>
     <small class='text-muted'>From the Peck-Borland family</small>
     <div class='btn-toolbar'>
@@ -1228,14 +1228,33 @@
         ? `You found all ${ rounds.length } countries in ${ guesses } guesses. Happy Holidays!`
         : `You found ${ won } of ${ rounds.length } countries. Happy Holidays!`);
 
-    setImage(d3.select('#card-overlay img'), config.card);
+    cardIndex = 0;
+    showCardImage();
     d3.select('#card-overlay').classed('show', true);
 
     state.seenCard = true;
     saveState();
   };
 
-  const hideCard = () => d3.select('#card-overlay').classed('show', false);
+  // The card, then the tributes, one per Close
+  const cardSequence = [config.card, ...(config.tributes || [])];
+  let cardIndex = 0;
+
+  const showCardImage = () => {
+    setImage(d3.select('#card-overlay img'), cardSequence[cardIndex]);
+    d3.select('#card-summary').style('display', cardIndex === 0 ? null : 'none');
+  };
+
+  const hideCard = () => {
+    cardIndex++;
+
+    if (cardIndex < cardSequence.length) {
+      showCardImage();
+    }
+    else {
+      d3.select('#card-overlay').classed('show', false);
+    }
+  };
 
   d3.select('#close-card-button').on('click', hideCard);
 
