@@ -571,6 +571,9 @@
 
 <div id='message'></div>
 
+<!-- Dev only: shown when the URL has ?dev -->
+<div id='dev-card-button' class='button' style='display: none; position: fixed; bottom: 12px; right: 12px; z-index: 900;'>Skip to card</div>
+
 <div id='overlay' class='overlay'>
   <div id='gallery' class='container game px-2'>
     <div id='gallery-header'>
@@ -1223,10 +1226,9 @@
     const won = state.rounds.filter(r => r.status === 'won').length;
     const guesses = d3.sum(state.rounds, r => r.status === 'won' ? r.guesses.length : 0);
 
-    d3.select('#card-summary')
-      .text(won === rounds.length
-        ? `You found all ${ rounds.length } countries in ${ guesses } guesses. Happy Holidays!`
-        : `You found ${ won } of ${ rounds.length } countries. Happy Holidays!`);
+    cardSequence[0].caption = won === rounds.length
+      ? `You found all ${ rounds.length } countries in ${ guesses } guesses. Happy Holidays!`
+      : `You found ${ won } of ${ rounds.length } countries. Happy Holidays!`;
 
     cardIndex = 0;
     showCardImage();
@@ -1236,13 +1238,19 @@
     saveState();
   };
 
-  // The card, then the tributes, one per Close
-  const cardSequence = [config.card, ...(config.tributes || [])];
+  // The card, then the tributes, one per Close. Each has an image and a caption.
+  const cardSequence = [
+    { image: config.card, caption: '' },
+    ...(config.tributes || []).map(d => typeof d === 'string' ? { image: d, caption: '' } : d)
+  ];
   let cardIndex = 0;
 
   const showCardImage = () => {
-    setImage(d3.select('#card-overlay img'), cardSequence[cardIndex]);
-    d3.select('#card-summary').style('display', cardIndex === 0 ? null : 'none');
+    const item = cardSequence[cardIndex];
+    setImage(d3.select('#card-overlay img'), item.image);
+    d3.select('#card-summary')
+      .text(item.caption)
+      .style('display', item.caption ? null : 'none');
   };
 
   const hideCard = () => {
@@ -1257,6 +1265,13 @@
   };
 
   d3.select('#close-card-button').on('click', hideCard);
+
+  // Dev shortcut: open index.html?dev to get a button that jumps straight to the card
+  if (new URLSearchParams(location.search).has('dev')) {
+    d3.select('#dev-card-button')
+      .style('display', null)
+      .on('click', showCard);
+  }
 
   // ---------------------------------------------------------------------------
   // Buttons

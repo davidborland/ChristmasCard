@@ -1,8 +1,14 @@
 {
   "card": "carouge-noel.jpg",
   "tributes": [
-    "marshburn.jpg",
-    "dad.jpg"
+    {
+      "image": "marshburn.jpg",
+      "caption": "In loving memory of David Marshburn..."
+    },
+    {
+      "image": "dad.jpg",
+      "caption": "...and Tom Borland"
+    }
   ],
   "rounds": [
     {
@@ -28,6 +34,16 @@
           "name": "Gillette Stadium, Foxborough, MA",
           "lat": 42.0909,
           "lon": -71.2643
+        },
+        {
+          "name": "Durham, NC",
+          "lat": 35.994,
+          "lon": -78.8986
+        },
+        {
+          "name": "Atlanta, GA",
+          "lat": 33.749,
+          "lon": -84.388
         }
       ]
     },
@@ -61,6 +77,11 @@
           "name": "Montreux",
           "lat": 46.4312,
           "lon": 6.9107
+        },
+        {
+          "name": "Morgins",
+          "lat": 46.2386,
+          "lon": 6.8603
         }
       ]
     },
