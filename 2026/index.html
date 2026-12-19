@@ -595,9 +595,6 @@
 
 <div id='message'></div>
 
-<!-- Dev only: shown when the URL has ?dev -->
-<div id='dev-card-button' class='button' style='display: none; position: fixed; bottom: 12px; right: 12px; z-index: 900;'>Skip to card</div>
-
 <div id='overlay' class='overlay'>
   <div id='gallery' class='container game px-2'>
     <div id='gallery-header'>
@@ -1298,13 +1295,6 @@
   };
 
   d3.select('#close-card-button').on('click', hideCard);
-
-  // Dev shortcut: open index.html?dev to get a button that jumps straight to the card
-  if (new URLSearchParams(location.search).has('dev')) {
-    d3.select('#dev-card-button')
-      .style('display', null)
-      .on('click', showCard);
-  }
 
   // ---------------------------------------------------------------------------
   // Buttons
