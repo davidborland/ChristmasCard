@@ -426,7 +426,7 @@
 
     #gallery-header {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 12px;
       background-color: #fff;
       border-radius: 10px;
@@ -434,12 +434,17 @@
     }
 
     #gallery-globe {
+      align-self: flex-start;
       flex: 0 0 64px;
       width: 64px;
       height: 64px;
     }
 
+    /* Same height as the globe so the name sits in the same spot with or without text */
     #gallery-title {
+      min-height: 64px;
+      display: flex;
+      align-items: center;
       font-weight: 700;
       font-size: 1.5em;
       line-height: 1.1;
@@ -464,6 +469,25 @@
 
     #gallery-media img.show,
     #gallery-media video.show {
+      display: block;
+    }
+
+    #gallery-header-text {
+      min-width: 0;
+    }
+
+    #gallery-text {
+      display: none;
+      margin-top: -2px;
+      padding-bottom: 16px;
+      max-height: 60vh;
+      overflow-y: auto;
+      color: var(--ink);
+      line-height: 1.45;
+      white-space: pre-line;
+    }
+
+    #gallery-text.show {
       display: block;
     }
 
@@ -578,9 +602,9 @@
   <div id='gallery' class='container game px-2'>
     <div id='gallery-header'>
       <svg id='gallery-globe' class='globe' viewBox='0 0 64 64'></svg>
-      <div>
+      <div id='gallery-header-text'>
         <div id='gallery-title'></div>
-        <small id='gallery-info' class='text-muted'></small>
+        <div id='gallery-text'></div>
       </div>
     </div>
     <div id='gallery-media'>
@@ -1133,16 +1157,26 @@
   let galleryRound = null;
   let galleryIndex = 0;
 
+  // The first page is the round's info text (if any), followed by the photos
+  const galleryPages = i => (rounds[i].info ? [{ text: rounds[i].info }] : []).concat(rounds[i].images);
+
   const showMedia = () => {
-    const round = rounds[galleryRound];
-    const file = round.images[galleryIndex];
+    const pages = galleryPages(galleryRound);
+    const file = pages[galleryIndex];
     const img = d3.select('#gallery-media img');
     const video = d3.select('#gallery-media video');
+    const text = d3.select('#gallery-text');
     const videoNode = video.node();
 
     videoNode.pause();
+    text.classed('show', false);
 
-    if (/\.mp4$/i.test(file)) {
+    if (typeof file === 'object') {
+      img.classed('show', false);
+      video.classed('show', false).attr('src', null);
+      text.classed('show', true).text(file.text);
+    }
+    else if (/\.mp4$/i.test(file)) {
       img.classed('show', false);
       video
         .classed('show', true)
@@ -1159,11 +1193,11 @@
       setImage(img, file);
     }
 
-    d3.select('#gallery-count').text(`${ galleryIndex + 1 } / ${ round.images.length }`);
+    d3.select('#gallery-count').text(`${ galleryIndex + 1 } / ${ pages.length }`);
   };
 
   const stepGallery = step => {
-    const n = rounds[galleryRound].images.length;
+    const n = galleryPages(galleryRound).length;
     galleryIndex = (galleryIndex + step + n) % n;
     showMedia();
   };
@@ -1174,7 +1208,6 @@
     galleryIndex = 0;
 
     d3.select('#gallery-title').text(round.country);
-    d3.select('#gallery-info').text(round.info);
     drawGlobe('#gallery-globe', 64, round);
     d3.select('#gallery-globe').style('display', land ? null : 'none');
 
