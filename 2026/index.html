@@ -1091,7 +1091,7 @@
 
     if (isDone(roundState)) {
       input.node().blur();
-      scheduleGallery(state.current, roundState.status === 'won' ? 2500 : 2800);
+      scheduleGallery(state.current, roundState.status === 'won' ? 2000 : 2300);
     }
     else {
       showMessage(`${ formatDistance(distanceKm(place, round.place)) } away`);
@@ -1131,7 +1131,7 @@
     roundState.status = 'lost';
     saveState();
     render();
-    scheduleGallery(state.current, 2000);
+    scheduleGallery(state.current, 1500);
   });
 
   // ---------------------------------------------------------------------------
